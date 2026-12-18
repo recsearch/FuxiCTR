@@ -42,11 +42,13 @@ class MaskedAveragePooling(nn.Module):
         Returns:
             torch.Tensor: Pooled output of shape (batch_size, embedding_dim).
         """
-        sum_out = torch.sum(embedding_matrix, dim=1)
         if mask is None:
-            mask = embedding_matrix.sum(dim=-1) != 0 # zeros at padding tokens
-        avg_out = sum_out / (mask.float().sum(-1, keepdim=True) + 1e-12)
-        return avg_out
+            mask = embedding_matrix.ne(0).any(dim=-1)
+        else:
+            mask = mask.bool()
+        masked = embedding_matrix.masked_fill(~mask.unsqueeze(-1), 0)
+        count = mask.float().sum(dim=1, keepdim=True).clamp_min(1)
+        return masked.sum(dim=1) / count
 
 
 class MaskedSumPooling(nn.Module):
