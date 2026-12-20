@@ -108,13 +108,15 @@ class BaseModel(nn.Module):
                     for p_name, param in module.named_parameters():
                         if param.requires_grad:
                             emb_params.add(".".join([m_name, p_name]))
+                            p = param.float() if param.dtype in (torch.float16, torch.bfloat16) else param
                             for emb_p, emb_lambda in emb_reg:
-                                reg_term += (emb_lambda / emb_p) * torch.norm(param, emb_p) ** emb_p
+                                reg_term += (emb_lambda / emb_p) * torch.norm(p, emb_p) ** emb_p
             for name, param in self.named_parameters():
                 if param.requires_grad:
                     if name not in emb_params:
+                        p = param.float() if param.dtype in (torch.float16, torch.bfloat16) else param
                         for net_p, net_lambda in net_reg:
-                            reg_term += (net_lambda / net_p) * torch.norm(param, net_p) ** net_p
+                            reg_term += (net_lambda / net_p) * torch.norm(p, net_p) ** net_p
         return reg_term
 
     def add_loss(self, return_dict, y_true):
